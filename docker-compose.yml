@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: webrisk-postgres
+    environment:
+      POSTGRES_USER: webrisk
+      POSTGRES_PASSWORD: webrisk_dev_password
+      POSTGRES_DB: webrisk
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webrisk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # NOTE: Redis skipped for Phase 1. Akan ditambah di Phase 2 kalau butuh:
+  #   - Caching dashboard stats (kalau 100+ concurrent users)
+  #   - Celery queue untuk batch processing >1000 URLs
+  #   - Rate limiting
+  # Saat ini pakai FastAPI BackgroundTasks (built-in) untuk async work.
+
+  # Uncomment kalau mau jalankan backend via Docker juga
+  # backend:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: webrisk-backend
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   ports:
+  #     - "8000:8000"
+  #   env_file:
+  #     - ./backend/.env
+  #   volumes:
+  #     - ./backend:/app
+
+  # Uncomment kalau mau jalankan frontend via Docker juga
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: webrisk-frontend
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "3000:3000"
+  #   env_file:
+  #     - ./frontend/.env.local
+
+volumes:
+  postgres_data:
